@@ -108,6 +108,28 @@ background:linear-gradient(120deg,#ff3d77,#ff8a3d,#ffcf48,#8e44ff,#16c7e8,#ff3d7
 #mp.on{display:flex}
 #mpt{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
 #mpb{flex:none;width:38px;height:38px;border-radius:50%;font-size:16px;display:grid;place-items:center;color:#fff;background:var(--g2)}
+
+.sl{background:var(--u) center/contain no-repeat;isolation:isolate}
+.sl::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--u) center/cover;filter:blur(22px) brightness(.72);transform:scale(1.25)}
+.ban{height:300px}
+.ph{background-position:center 20%}
+#splist{position:fixed;right:12px;bottom:calc(132px + env(safe-area-inset-bottom,0px));z-index:27;display:none;flex-direction:column;gap:6px;padding:10px;border-radius:18px;background:rgba(30,0,40,.94);color:#fff;min-width:210px;max-width:82vw;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+#splist.on{display:flex}
+#splist button{text-align:left;padding:11px 14px;border-radius:12px;color:#fff;font:inherit;font-size:14px;font-weight:700;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2)}
+#splist button.on{background:var(--g2)}
+#mps{flex:none;width:38px;height:38px;border-radius:50%;font-size:16px;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.18)}
+
+.lg{margin:12px 0 4px;padding:10px 12px;border-radius:14px;background:var(--tint,rgba(255,255,255,.1));font-weight:700;font-size:.92em}
+.rt{display:flex;gap:8px;margin-top:8px}.rt button{flex:1;padding:10px 0;border-radius:12px;font-weight:800;font-size:1em;background:var(--card);color:var(--ink);border:1px solid var(--line)}.rt button.on{color:#fff;border-color:transparent;background:var(--g2)}
+.res{margin:20px 0;padding:18px;border-radius:22px;background:var(--card);border:2px solid hsl(var(--h) 85% 58%);box-shadow:0 10px 26px hsl(var(--h) 80% 50% / .22)}
+.rp{font-size:56px;font-weight:900;line-height:1.1;margin:6px 0}
+.pb{height:12px;border-radius:99px;background:var(--line);overflow:hidden}.pb.s{height:8px;margin:2px 0 10px}.pb i{display:block;height:100%;border-radius:99px;background:var(--g2)}
+.lv{font-size:1.2em;font-weight:900;margin:12px 0 2px}
+.sr{display:flex;justify-content:space-between;margin-top:8px;font-size:.92em}
+.warn{margin:12px 0;padding:12px;border-radius:14px;background:rgba(231,76,60,.14);border:1px solid rgba(231,76,60,.5);font-weight:700}
+.fc{margin:3px 0;font-size:.92em}
+#sc{position:fixed;left:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:26;display:none;padding:9px 14px;border-radius:99px;color:#fff;font-weight:800;font-size:13px;background:rgba(30,0,40,.78);backdrop-filter:blur(8px);box-shadow:0 8px 22px rgba(40,0,50,.4)}
+#sc.on{display:block}
 </style>
 </head>
 <body>
@@ -116,8 +138,10 @@ background:linear-gradient(120deg,#ff3d77,#ff8a3d,#ffcf48,#8e44ff,#16c7e8,#ff3d7
 <nav id="nav"></nav>
 <input type="file" id="file" accept="image/*" hidden>
 <div id="toast"></div>
-<div id="mp"><span id="mpt">መዝሙር</span><button id="mpb" data-act="mtog" aria-label="መዝሙር አጫውት/አቁም">⏸</button></div>
+<div id="mp"><span id="mpt">መዝሙር</span><button id="mps" data-act="sp" aria-label="መዝሙር ምረጥ">🎼</button><button id="mpb" data-act="mtog" aria-label="መዝሙር አጫውት/አቁም">⏸</button></div>
 <div id="splash"></div>
+<div id="splist"></div>
+<div id="sc"></div>
 <audio id="bgm" preload="auto" playsinline></audio>
 <script src="config.js"></script>
 <script>
@@ -133,11 +157,40 @@ document.documentElement.style.setProperty('--fs',fs);
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1800)};
 const AUTH=()=>Object.assign({},D.author,CFG.author||{});
 
-function blk(b){const x=inl(b.x||'');switch(b.t){
+let ANS={};try{ANS=JSON.parse(S.get('ans16')||'{}')}catch(e){}
+let curCh='';
+const W16=n=>n<=7?3:n<=15?2:1;
+const SECN=['ሀ. መሠረታዊ ጉዳዮች','ለ. ዋና ጉዳዮች','ሐ. ደጋፊ ጉዳዮች'];
+const SECADV=['መሠረታዊ ጉዳዮች (ከጌታ ጋር ኅብረት፣ ንጽሕና፣ ታማኝነት፣ የጋብቻ ቃል ኪዳን) ላይ ከመጋቢ ጋር ተነጋግረህ ሥራ።','ዋና ጉዳዮች (ይቅርታ፣ ምክር መቀበል፣ ውይይት፣ ፈውስ፣ ሥራና ሱስ) ላይ አተኩር።','ደጋፊ ጉዳዮች (ገንዘብ፣ ስልክ፣ ቤተሰብ፣ ጤና፣ አገልግሎት) ላይ ዕቅድ አውጣ።'];
+const LVL=[
+ {t:'🌱 የመታነጽ ደረጃ',c:'#e67e22',x:'አሁን ትኩረትህ ስለ ጋብቻ መቸኮል ሳይሆን ከጌታ ጋር ባለህ ግንኙነትና በግል እድገት ላይ ይሁን። ይህ ሽንፈት አይደለም፤ ሐቀኛ መነሻ ነው። ከመጋቢ ወይም ከታማኝ መካሪ ጋር የዕድገት ዕቅድ አውጣ።'},
+ {t:'🌿 በመዘጋጀት ላይ',c:'#2e86de',x:'ጥሩ መሠረት አለህ፤ ግን ገና የሚሠራ ነገር አለ። ዝቅተኛ ነጥብ ባገኘህባቸው ላይ ሥራ፣ የቅድመ ጋብቻ ትምህርት ጀምር፤ ግንኙነት ካለ በዝግታ ቀጥል።'},
+ {t:'🌟 ለማረጋገጥ ዝግጁ',c:'#27ae60',x:'ውጤትህ ጥሩ ነው። ከመጋቢና ከታማኝ አማካሪ ጋር አረጋግጥ፤ አጋርህም ለየብቻ ሞልታ (ሞልቶ) ተወያዩ። ዝግጁነት ፍጹምነት ሳይሆን ማደግን መቀጠል ነው።'}];
+function calc16(){const sc=[0,0,0],mx=[0,0,0],crit=[],low=[];let cnt=0;
+ for(let n=1;n<=21;n++){const v=ANS[n];if(!v)continue;cnt++;const g=n<=7?0:n<=15?1:2,w=W16(n);sc[g]+=v*w;mx[g]+=4*w;if(g===0&&v<=2)crit.push(n);if(v<=2)low.push([v,n])}
+ const total=sc[0]+sc[1]+sc[2],m=mx[0]+mx[1]+mx[2],full=cnt===21,pct=m?Math.round(total/m*100):0;
+ const lv=full?(total>=138?2:total>=104?1:0):(pct>=80?2:pct>=60?1:0);
+ return{sc,mx,crit,low,cnt,total,pct,full,lv}}
+function resHTML(){const k=calc16();if(!k.cnt)return`<b>📊 የብቁነት ውጤትህ</b><p style="margin:8px 0 0;color:var(--mut)">ጥያቄዎቹን ሲመልሱ ውጤትዎ እዚህ ራሱ ይሰላል።</p>`;
+ const L=LVL[k.lv],Q=(D.chapters.find(c=>c.id==='ch16')||{blocks:[]}).blocks.filter(b=>b.t==='n');
+ let h=`<b>📊 የብቁነት ውጤትህ ${k.full?'':'(ጊዜያዊ፦ '+k.cnt+'/21 ተመልሷል)'}</b><div class=rp style="color:${L.c}">${k.pct}%</div><div class=pb><i style="width:${k.pct}%;background:${L.c}"></i></div>`;
+ if(k.full)h+=`<p style="margin:8px 0 0;color:var(--mut);font-size:.9em">ነጥብ፦ ${k.total} ከ172</p>`;
+ h+=`<div class=lv style="color:${L.c}">${L.t}</div><p>${L.x}</p>`;
+ let worst=-1,wr=2;for(let g=0;g<3;g++){if(!k.mx[g])continue;const r=k.sc[g]/k.mx[g];h+=`<div class=sr><span>${SECN[g]}</span><b>${Math.round(r*100)}%</b></div><div class="pb s"><i style="width:${Math.round(r*100)}%"></i></div>`;if(r<wr){wr=r;worst=g}}
+ if(k.crit.length)h+=`<div class=warn>⚠️ ወሳኝ ደንብ፦ በሀ ክፍል ጥያቄ ${k.crit.join('፣ ')} ላይ 1 ወይም 2 ሰጥተሃል። ጠቅላላ ነጥብህ ከፍተኛ ቢሆንም መጀመሪያ እርሱን አስተካክል።</div>`;
+ if(worst>=0&&wr<.8)h+=`<p><b>ቅድሚያ የሚሰጠው፦</b> ${SECADV[worst]}</p>`;
+ const lw=k.low.sort((a,b)=>a[0]-b[0]||a[1]-b[1]).slice(0,3);
+ if(lw.length)h+=`<p style="margin-bottom:4px"><b>ትኩረት የሚሹ ነጥቦች፦</b></p>`+lw.map(([v,n])=>{const q=(Q.find(b=>b.n===n)||{x:''}).x.replace(/\s*___\s*$/,'');return`<div class=fc>• ${n}፦ ${esc(q.length>60?q.slice(0,60)+'…':q)}</div>`}).join('');
+ h+=`<p style="color:var(--mut);font-size:.85em">ይህ ሳይንሳዊ ፈተና አይደለም፤ ለራስ ምርመራና ለመጋቢ ውይይት መሣሪያ ነው። ነጥብህን ብቻህን አትፍረድ፤ የሚያውቅህ ታማኝ ሰው ይመልከተው።</p><button class="btn alt" data-act=rreset>🔄 እንደገና ጀምር</button>`;
+ return h}
+function chipUpd(){const c=$('#sc');if(!c)return;if(location.hash!=='#ch16'){c.classList.remove('on');return}const k=calc16();c.textContent='📊 '+(k.cnt?k.pct+'% · ':'')+k.cnt+'/21';c.classList.add('on')}
+function qrate(b,x){return(b.n===1?`<div class=lg>1 = በጭራሽ · 2 = ጥቂት · 3 = በአብዛኛው · 4 = ሙሉ በሙሉ</div>`:'')+`<div class=li><u>${b.n}</u><div>${x}<div class=rt>${[1,2,3,4].map(v=>`<button data-act=rate data-q=${b.n} data-v=${v} class="${ANS[b.n]===v?'on':''}">${v}</button>`).join('')}</div></div></div>`+(b.n===21?`<div id=res class=res>${resHTML()}</div>`:'')}
+
+function blk(b){const x=inl(curCh==='ch16'&&b.t==='n'?(b.x||'').replace(/\s*___\s*$/,''):(b.x||''));switch(b.t){
  case'h2':return`<div class=h2>${x}</div>`;
  case'h3':return`<div class=h3>${x}</div>`;
  case'b':return`<div class=li><u>✦</u><div>${x}</div></div>`;
- case'n':return`<div class=li><u>${b.n}</u><div>${x}</div></div>`;
+ case'n':return curCh==='ch16'&&b.n>=1&&b.n<=21?qrate(b,x):`<div class=li><u>${b.n}</u><div>${x}</div></div>`;
  case'q':return`<div class=q>${x}</div>`;
  case'c':return`<div class=c>${b.title?`<b>${esc(b.title)}</b>`:''}${x}</div>`;
  case'k':return`<div class=k data-act=chk>${x}</div>`;
@@ -154,10 +207,10 @@ function home(){const n=D.chapters.length,v=D.verses.groups.reduce((a,g)=>a+g.ve
  <div class=chips><span class=chip>📖 ${n} ክፍሎች</span><span class=chip>✨ ${v} ጥቅሶች</span><span class=chip>🎶 መዝሙሮች</span></div><h2 class=sec>ይዘት</h2>`+
  D.chapters.map((c,i)=>`<a class=row style="--h:${hue(i)}" href="#${c.id}"><div class=dot ${pics(c.id)[0]?`style="background-image:url('${pics(c.id)[0]}');background-size:cover;background-position:center"`:''}>${pics(c.id)[0]?'':EM[i]}</div><div style="min-width:0"><i>${c.number?'ክፍል '+c.number+' · ':''}⏱ ${c.minutes} ደቂቃ</i><b>${esc(c.title)}</b>${c.subtitle?`<span>${esc(c.subtitle)}</span>`:''}</div></a>`).join('')}
 
-function reader(id){const i=D.chapters.findIndex(c=>c.id===id);if(i<0)return home();
+function reader(id){curCh=id;const i=D.chapters.findIndex(c=>c.id===id);if(i<0)return home();
  const c=D.chapters[i],p=D.chapters[i-1],n=D.chapters[i+1],ps=pics(c.id),img=ps.length;
  return`<div style="--h:${hue(i)}"><header class=bar><a class=ib href="#home" aria-label="ተመለስ">←</a><div class=bt>${esc(c.title)}</div><button class=ib data-act=fs data-d=-0.1>A−</button><button class=ib data-act=fs data-d=0.1>A+</button></header>
- <section class=ban>${slides(ps)}${img?'':`<div class=bg><span class=big>${EM[i]}</span><small>${esc(c.imageHint)}</small></div>`}<button class=cam data-act=photo data-id="img:${c.id}">📷 ${img?'ፎቶ ቀይር':'ፎቶ ጨምር'}</button></section>
+ <section class=ban>${slides(ps)}${img?'':`<div class=bg><span class=big>${EM[i]}</span><small>${esc(c.imageHint)}</small></div>`}</section>
  <div class=ttl>${c.number?`<span class=no>ክፍል ${c.number}</span>`:''}<h1>${esc(c.title)}</h1>${c.subtitle?`<p>${esc(c.subtitle)}</p>`:''}<span class=min>⏱ ${c.minutes} ደቂቃ</span></div>
  ${songCard(c)}<article>${c.blocks.map(blk).join('')}</article>
  <div class=pn>${p?`<a class=o href="#${p.id}">← ቀዳሚ</a>`:''}${n?`<a href="#${n.id}">ቀጣይ →</a>`:`<a href="#home">ወደ ይዘት</a>`}</div></div>`}
@@ -167,7 +220,7 @@ function verses(){const G=D.verses.groups;
  G.map((g,gi)=>vg>=0&&vg!==gi?'':`<div class=gt>${esc(g.title)}</div>`+g.verses.map((v,vi)=>`<div class=v style="--h:${hue(gi*3+vi)}"><h3>${esc(v.ref)}<button data-act=share data-g=${gi} data-v=${vi}>አጋራ</button></h3><p>${esc(v.text)}</p>${v.full?`<p style="margin-top:8px;color:var(--mut);font-style:italic">${esc(v.full)}</p>`:''}</div>`).join('')).join('')+
  `<p style="margin:18px 20px;color:var(--mut);font-size:13px">ማጠቃለያዎቹ በራሳችን ቃል ናቸው፤ ሙሉ ቃሉን በመጽሐፍ ቅዱስዎ ያንብቡ።</p>`}
 
-function songs(){return`<h2 class=sec>መዝሙሮች</h2><p style="margin:0 18px 6px;color:var(--mut);font-size:14px">ለእያንዳንዱ ክፍል የሚሆን ጭብጥ። በYouTube ይፈልጉ፤ የራስዎን መዝሙር አገናኝ ካስቀመጡ በቀጥታ ይከፈታል።</p>`+
+function songs(){return`<h2 class=sec>መዝሙሮች</h2><p style="margin:0 18px 6px;color:var(--mut);font-size:14px">ለእያንዳንዱ ክፍል የሚሆን ጭብጥ። በYouTube ይፈልጉ፤ የራስዎን መዝሙር አገናኝ ካስቀመጡ በቀጥታ ይከፈታል።</p><div style="text-align:center;margin:8px 0"><button class="btn" data-act=sp>🎼 የጀርባ መዝሙር ምረጥ</button></div>`+
  D.chapters.map((c,i)=>`<div style="--h:${hue(i)}"><div class=gt>${EM[i]} ${esc(c.title)}</div>${songCard(c)}</div>`).join('')}
 
 function author(){const a=AUTH(),ph=pics('author')[0];
@@ -181,7 +234,7 @@ function render(keep){const h=location.hash.slice(1)||'home',y=scrollY;
  $('#view').innerHTML=html;
  $('#nav').innerHTML=TABS.map(t=>`<a href="#${t[0]}" class="${t[0]===tab?'on':''}"><span>${t[1]}</span>${t[2]}</a>`).join('');
  document.title=/^ch\d+$/.test(h)?(D.chapters.find(c=>c.id===h)||{title:''}).title+' · ሙሽራው ይመጣል':'ሙሽራው ይመጣል';
- scrollTo(0,keep?y:0);prog();autoMusic(h);setLabel()}
+ scrollTo(0,keep?y:0);prog();autoMusic(h);setLabel();chipUpd()}
 function prog(){const m=document.documentElement.scrollHeight-innerHeight;$('#pg').style.width=(m>0?Math.min(100,scrollY/m*100):0)+'%'}
 addEventListener('scroll',prog,{passive:true});addEventListener('hashchange',()=>{editing=false;render()});
 
@@ -191,6 +244,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
  else if(a==='go'){started=true;musicOn=true;const sp=$('#splash');sp.classList.add('out');setTimeout(()=>sp.remove(),900);$('#mp').classList.add('on');autoMusic(location.hash.slice(1)||'home')}
  else if(a==='play'){if(isPlaying(t.dataset.id)){bgm.pause();musicOn=false}else{musicOn=true;playTrack(t.dataset.id)}setLabel();render(true)}
  else if(a==='mtog'){if(!bgm.paused){bgm.pause();musicOn=false}else{musicOn=true;playTrack(cur||'home')}setLabel()}
+ else if(a==='rate'){const q=+t.dataset.q,v=+t.dataset.v;ANS[q]=v;S.set('ans16',JSON.stringify(ANS));t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===v));const r=$('#res');if(r)r.innerHTML=resHTML();chipUpd()}
+ else if(a==='rreset'){ANS={};S.set('ans16','{}');render(true);toast('ተጀምሯል')}
+ else if(a==='sp'){spRender();$('#splist').classList.toggle('on')}
+ else if(a==='pk'){PICK=t.dataset.n;S.set('pick',PICK);$('#splist').classList.remove('on');musicOn=true;if(started)playTrack(cur||'home');setLabel()}
  else if(a==='photo'){pend=t.dataset.id;$('#file').click()}
  else if(a==='sf'){const f=$('#sf-'+t.dataset.id);f.classList.toggle('on');const i=f.querySelector('input');if(f.classList.contains('on'))i.focus()}
  else if(a==='ss'){const v=t.parentNode.querySelector('input').value.trim();if(v&&!/^https?:\/\//i.test(v)){toast('አገናኙ በ https:// ይጀምር');return}
@@ -209,17 +266,19 @@ $('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f||!pend)
  r.readAsDataURL(f);e.target.value=''});
 /* ===== v2 engine: bundled photos + music ===== */
 const HAS={},BAD=new Set(),bgm=$('#bgm');
-let loaded=null,musicOn=true,started=false,fadeT=null,SONGS=[],cur='home';
+let loaded=null,musicOn=true,started=false,fadeT=null,SONGS=[],cur='home',PICK=S.get('pick')||'';const EXT={};
 const probeA=s=>new Promise(r=>{const a=new Audio();let d=t=>{d=()=>{};a.onloadedmetadata=a.onerror=null;r(t)};a.onloadedmetadata=()=>d(true);a.onerror=()=>d(false);a.preload='metadata';a.src=s;setTimeout(()=>d(false),5000)});
 const probe=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(true);i.onerror=()=>r(false);i.src=s});
 async function scan(){const k=['author'];D.chapters.forEach(c=>k.push(c.id,c.id+'_2',c.id+'_3'));for(let n=1;n<=8;n++)k.push('cover'+n);
- await Promise.all(k.map(async x=>{HAS[x]=await probe('photos/'+x+'.jpg')}));const r=await Promise.all([1,2,3,4,5].map(n=>probeA('songs/song'+n+'.mp3')));SONGS=r.map((o,i)=>o?'song'+(i+1):null).filter(Boolean)}
-const pics=id=>{const m=id==='author'?null:S.get('img:'+id);if(m)return[m];return[id,id+'_2',id+'_3'].filter(k=>HAS[k]).map(k=>'photos/'+k+'.jpg')};
-const covers=()=>{const a=[];for(let n=1;n<=8;n++)if(HAS['cover'+n])a.push('photos/cover'+n+'.jpg');return a};
-const slides=a=>a.length?`<div class=slides>${a.map((u,i)=>`<div class="sl${i?'':' on'}" style="background-image:url('${u}')"></div>`).join('')}</div>`:'';
+ await Promise.all(k.map(async x=>{for(const e of['jpg','jpeg','png','webp']){if(await probe('photos/'+x+'.'+e)){HAS[x]=true;EXT[x]=e;break}}}));const r=await Promise.all([1,2,3,4,5].map(n=>probeA('songs/song'+n+'.mp3')));SONGS=r.map((o,i)=>o?'song'+(i+1):null).filter(Boolean)}
+const pics=id=>{return[id,id+'_2',id+'_3'].filter(k=>HAS[k]).map(k=>'photos/'+k+'.'+EXT[k])};
+const covers=()=>{const a=[];for(let n=1;n<=8;n++)if(HAS['cover'+n])a.push('photos/cover'+n+'.'+EXT['cover'+n]);return a};
+const slides=a=>a.length?`<div class=slides>${a.map((u,i)=>`<div class="sl${i?'':' on'}" style="--u:url('${u}')"></div>`).join('')}</div>`:'';
 setInterval(()=>{document.querySelectorAll('.slides').forEach(w=>{const s=[...w.children];if(s.length<2)return;const i=Math.max(0,s.findIndex(x=>x.classList.contains('on')));s[i].classList.remove('on');s[(i+1)%s.length].classList.add('on')})},4500);
 
-const want=id=>{if(!SONGS.length)return null;const i=id==='home'?-1:D.chapters.findIndex(c=>c.id===id);return SONGS[(i+1)%SONGS.length]};
+const sn=x=>(CFG.songNames||[])[+x.slice(4)-1]||'መዝሙር '+x.slice(4);
+function spRender(){$('#splist').innerHTML=`<button data-act=pk data-n="" class="${PICK?'':'on'}">🔀 ራስ-ሰር (በየምዕራፉ)</button>`+SONGS.map(x=>`<button data-act=pk data-n="${x}" class="${PICK===x?'on':''}">🎵 ${esc(sn(x))}</button>`).join('')}
+const want=id=>{if(!SONGS.length)return null;if(PICK&&SONGS.includes(PICK))return PICK;const i=id==='home'?-1:D.chapters.findIndex(c=>c.id===id);return SONGS[(i+1)%SONGS.length]};
 const isPlaying=id=>!bgm.paused&&loaded===want(id);
 function fadeIn(){clearInterval(fadeT);bgm.volume=0;let v=0;fadeT=setInterval(()=>{v=Math.min(1,v+.08);bgm.volume=v;if(v>=1)clearInterval(fadeT)},120)}
 function startPlay(){const p=bgm.play();if(p&&p.catch)p.catch(()=>{})}
